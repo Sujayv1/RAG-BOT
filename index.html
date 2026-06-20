@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI PDF Assistant - RAG Dashboard</title>
+    
+    <!-- Import Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Inline Premium Styles (Vanilla CSS) -->
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0b0f19 0%, #030712 100%);
+            --glass-bg: rgba(17, 24, 39, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --primary-gradient: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            --accent-gradient: linear-gradient(135deg, #ec4899 0%, #f43f5e 100%);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Layout Container */
+        .app-container {
+            display: flex;
+            width: 95vw;
+            height: 90vh;
+            max-width: 1400px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+        }
+
+        /* ==================== SIDEBAR (Document Manager) ==================== */
+        .sidebar {
+            width: 350px;
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            background: rgba(10, 15, 30, 0.4);
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            background: var(--primary-gradient);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .brand-logo svg {
+            width: 22px;
+            height: 22px;
+            fill: #fff;
+        }
+
+        .brand-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background: linear-gradient(to right, #fff, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Index Status Badge */
+        .status-container {
+            margin-bottom: 24px;
+            padding: 16px;
+            border-radius: 16px;
+            background: rgba(31, 41, 55, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .status-header {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .status-badge.loaded {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status-badge.missing {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .status-indicator-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-badge.loaded .status-indicator-dot {
+            background-color: #10b981;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .status-badge.missing .status-indicator-dot {
+            background-color: #f59e0b;
+            box-shadow: 0 0 10px #f59e0b;
+        }
+
+        /* Upload Area */
+        .upload-section {
+            margin-bottom: 24px;
+        }
+
+        .drag-drop-zone {
+            border: 2px dashed rgba(139, 92, 246, 0.3);
+            border-radius: 16px;
+            padding: 24px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            background: rgba(17, 24, 39, 0.2);
+        }
+
+        .drag-drop-zone:hover {
+            border-color: #8b5cf6;
+            background: rgba(139, 92, 246, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .drag-drop-zone svg {
+            width: 32px;
+            height: 32px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            transition: var(--transition);
+        }
+
+        .drag-drop-zone:hover svg {
+            color: #a78bfa;
+            transform: scale(1.1);
+        }
+
+        .drag-drop-text {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .drag-drop-subtext {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        /* Documents List */
+        .docs-list-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .docs-list-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .docs-list {
+            list-style: none;
+            overflow-y: auto;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 4px;
+        }
+
+        /* Custom Scrollbars */
+        .docs-list::-webkit-scrollbar,
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .docs-list::-webkit-scrollbar-track,
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .docs-list::-webkit-scrollbar-thumb,
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .docs-list::-webkit-scrollbar-thumb:hover,
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .doc-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            transition: var(--transition);
+        }
+
+        .doc-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+            transform: translateX(4px);
+        }
+
+        .doc-details {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .doc-icon {
+            color: #ef4444;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .doc-name {
+            font-size: 0.85rem;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .delete-doc-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 4px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .delete-doc-btn:hover {
+            color: #f87171;
+            background: rgba(248, 113, 113, 0.1);
+        }
+
+        /* Action Buttons */
+        .action-button-container {
+            margin-top: 18px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 14px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            opacity: 0.95;
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.45);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+            opacity: 0.5;
+        }
+
+        /* ==================== MAIN CHAT AREA ==================== */
+        .chat-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(5, 5, 10, 0.2);
+        }
+
+        /* Chat Header */
+        .chat-header {
+            padding: 20px 32px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .chat-header-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+
+        .chat-header-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Chat Messages Container */
+        .chat-messages {
+            flex-grow: 1;
+            padding: 32px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Welcome Onboarding Card */
+        .welcome-card {
+            max-width: 550px;
+            margin: auto;
+            padding: 40px;
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .welcome-icon {
+            width: 64px;
+            height: 64px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 20px;
+        }
+
+        .welcome-icon svg {
+            width: 32px;
+            height: 32px;
+            color: #8b5cf6;
+        }
+
+        .welcome-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            background: linear-gradient(to right, #fff, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .welcome-text {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        /* Message Bubbles */
+        .message-row {
+            display: flex;
+            width: 100%;
+            margin-bottom: 4px;
+        }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .message-row.assistant {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 75%;
+            padding: 16px 20px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            position: relative;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .message-row.user .message-bubble {
+            background: var(--primary-gradient);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-row.assistant .message-bubble {
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border-bottom-left-radius: 4px;
+        }
+
+        /* References / Source cards */
+        .sources-container {
+            width: 100%;
+            max-width: 75%;
+            margin-top: -12px;
+            margin-bottom: 8px;
+            padding-left: 12px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .sources-header {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+            width: fit-content;
+        }
+
+        .sources-header:hover {
+            color: #a78bfa;
+        }
+
+        .sources-header svg {
+            width: 12px;
+            height: 12px;
+            transition: var(--transition);
+        }
+
+        .sources-header.collapsed svg {
+            transform: rotate(-90deg);
+        }
+
+        .sources-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+            transition: var(--transition);
+        }
+
+        .sources-list.collapsed {
+            display: none;
+        }
+
+        .source-card {
+            background: rgba(17, 24, 39, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .source-meta {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            color: #a78bfa;
+            margin-bottom: 6px;
+            font-family: 'Outfit', sans-serif;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            padding-bottom: 4px;
+        }
+
+        .source-snippet {
+            line-height: 1.4;
+            color: #d1d5db;
+        }
+
+        /* Typing Indicator bubble */
+        .typing-bubble {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 20px;
+            border-radius: 18px;
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            width: fit-content;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--text-secondary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        /* Input Form Container */
+        .chat-input-container {
+            padding: 24px 32px;
+            border-top: 1px solid var(--glass-border);
+            background: rgba(10, 15, 30, 0.3);
+        }
+
+        .chat-input-form {
+            display: flex;
+            gap: 12px;
+            position: relative;
+        }
+
+        .chat-input {
+            flex-grow: 1;
+            background: rgba(17, 24, 39, 0.7);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 16px 20px;
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+            transition: var(--transition);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .chat-input:focus {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+            background: rgba(17, 24, 39, 0.9);
+        }
+
+        .send-btn {
+            background: var(--primary-gradient);
+            border: none;
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: var(--transition);
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.2);
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.02) translateY(-1px);
+            box-shadow: 0 6px 15px rgba(99, 102, 241, 0.35);
+        }
+
+        .send-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+            transition: var(--transition);
+        }
+
+        .send-btn:hover svg {
+            transform: translateX(2px) translateY(-1px);
+        }
+
+        .send-btn:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Ingest Modal / Fullscreen Loader Overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(3, 7, 18, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .loader-card {
+            background: rgba(17, 24, 39, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(139, 92, 246, 0.1);
+            border-top: 4px solid #8b5cf6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        .loader-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .loader-text {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Animations */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: rgba(17, 24, 39, 0.95);
+            border-left: 4px solid #8b5cf6;
+            padding: 14px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 2000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            border-left-color: #10b981;
+        }
+
+        .toast.error {
+            border-left-color: #ef4444;
+        }
+
+        .toast-text {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- SIDEBAR (Document Manager) -->
+        <aside class="sidebar">
+            <div class="brand-section">
+                <div class="brand-logo">
+                    <!-- PDF Document Icon SVG -->
+                    <svg viewBox="0 0 24 24">
+                        <path d="M19,3H5C3.9,3,3,3.9,3,5v14c0,1.1,0.9,2,2,2h14c1.1,0,2-0.9,2-2V5C21,3.9,20.1,3,19,3z M10.5,14.5c0,0.8-0.7,1.5-1.5,1.5H7.5v1.5H6v-6h3c0.8,0,1.5,0.7,1.5,1.5V14.5z M15.5,13.5c0,1.4-1.1,2.5-2.5,2.5h-2v-6H13C14.4,10,15.5,11.1,15.5,13.5z M19.5,11.5H18v1h1.5V14H18v2.5h-1.5v-6h3V11.5z M9,13H7.5v1.5H9V13z M13,11.5h-0.5v3H13c0.6,0,1-0.4,1-1v-1C14,11.9,13.6,11.5,13,11.5z"/>
+                    </svg>
+                </div>
+                <h1 class="brand-title">PDF Assistant</h1>
+            </div>
+
+            <!-- Ingestion Status Badge -->
+            <div class="status-container">
+                <div class="status-header">
+                    <span>Database Status</span>
+                </div>
+                <div id="status-badge" class="status-badge {% if index_loaded %}loaded{% else %}missing{% endif %}">
+                    <span class="status-indicator-dot"></span>
+                    <span id="status-badge-text">{% if index_loaded %}Indexed & Ready{% else %}Needs Indexing{% endif %}</span>
+                </div>
+            </div>
+
+            <!-- Drag and Drop PDF upload area -->
+            <div class="upload-section">
+                <div class="drag-drop-zone" onclick="document.getElementById('file-input').click()">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                    <p class="drag-drop-text">Click or Drag PDF here</p>
+                    <p class="drag-drop-subtext">Max size 16MB</p>
+                    <input type="file" id="file-input" accept=".pdf" onchange="handleFileSelect(this)">
+                </div>
+            </div>
+
+            <!-- Document List -->
+            <div class="docs-list-container">
+                <h3 class="docs-list-title">My Documents</h3>
+                <ul id="docs-list" class="docs-list">
+                    {% if pdf_files %}
+                        {% for file in pdf_files %}
+                            <li class="doc-item" data-filename="{{ file }}">
+                                <div class="doc-details">
+                                    <div class="doc-icon">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="doc-name" title="{{ file }}">{{ file }}</span>
+                                </div>
+                                <button class="delete-doc-btn" onclick="deleteDocument('{{ file }}')" title="Delete File">
+                                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                                    </svg>
+                                </button>
+                            </li>
+                        {% endfor %}
+                    {% else %}
+                        <div id="no-docs-text" style="font-size: 0.8rem; color: var(--text-muted); text-align: center; margin-top: 20px;">
+                            No PDFs uploaded yet.
+                        </div>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <!-- Re-index Documents Trigger Button -->
+            <div class="action-button-container">
+                <button id="index-btn" class="btn btn-primary" onclick="reindexAllDocuments()" {% if not pdf_files %}disabled{% endif %}>
+                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+                    </svg>
+                    <span>Index Documents</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CHAT AREA -->
+        <main class="chat-area">
+            <!-- Header -->
+            <header class="chat-header">
+                <div class="chat-header-info">
+                    <h2 class="chat-header-title">Semantic QA Chat</h2>
+                    <span id="chat-header-status" class="chat-header-subtitle">
+                        {% if index_loaded %}Ready to answer questions based on your PDFs{% else %}Awaiting document indexing...{% endif %}
+                    </span>
+                </div>
+            </header>
+
+            <!-- Message Log -->
+            <section id="chat-messages" class="chat-messages">
+                {% if not index_loaded %}
+                    <!-- Onboarding flow if vector store is missing -->
+                    <div id="onboarding-card" class="welcome-card">
+                        <div class="welcome-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                            </svg>
+                        </div>
+                        <h3 class="welcome-title">Get Started by Indexing PDFs</h3>
+                        <p class="welcome-text">
+                            Upload your study notes, papers, or documentation PDFs in the sidebar, and click <strong>"Index Documents"</strong>. The AI will extract the contents and enable you to query them.
+                        </p>
+                    </div>
+                {% else %}
+                    <!-- Normal start state if index is ready -->
+                    <div id="welcome-chat-card" class="welcome-card">
+                        <div class="welcome-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                            </svg>
+                        </div>
+                        <h3 class="welcome-title">Ask me anything!</h3>
+                        <p class="welcome-text">
+                            The PDF knowledge base is loaded. Type your question below, and I will find the answer and cite the source pages.
+                        </p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <!-- Chat Input bar -->
+            <footer class="chat-input-container">
+                <form id="chat-form" class="chat-input-form" onsubmit="handleChatSubmit(event)">
+                    <input 
+                        type="text" 
+                        id="chat-input" 
+                        class="chat-input" 
+                        placeholder="Ask a question about the loaded PDFs..." 
+                        autocomplete="off" 
+                        {% if not index_loaded %}disabled{% endif %}
+                    >
+                    <button type="submit" id="send-btn" class="send-btn" {% if not index_loaded %}disabled{% endif %}>
+                        <svg viewBox="0 0 24 24">
+                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                        </svg>
+                    </button>
+                </form>
+            </footer>
+        </main>
+    </div>
+
+    <!-- FULLSCREEN INGESTING OVERLAY -->
+    <div id="loader-overlay" class="overlay">
+        <div class="loader-card">
+            <div class="spinner"></div>
+            <h4 class="loader-title">Embedding Documents</h4>
+            <p class="loader-text">Analyzing text and generating embeddings via Gemini. This might take a few moments...</p>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION POPUP -->
+    <div id="toast" class="toast">
+        <span id="toast-text" class="toast-text">Message goes here</span>
+    </div>
+
+    <!-- CLIENT SIDE INTERACTIVE SCRIPTS -->
+    <script>
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const docsList = document.getElementById('docs-list');
+        const indexBtn = document.getElementById('index-btn');
+        const loaderOverlay = document.getElementById('loader-overlay');
+        const statusBadge = document.getElementById('status-badge');
+        const statusBadgeText = document.getElementById('status-badge-text');
+        const chatHeaderStatus = document.getElementById('chat-header-status');
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toast-text');
+
+        // Drag and Drop implementation
+        const dragZone = document.querySelector('.drag-drop-zone');
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dragZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dragZone.style.borderColor = "#a78bfa";
+                dragZone.style.background = "rgba(139, 92, 246, 0.08)";
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dragZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dragZone.style.borderColor = "rgba(139, 92, 246, 0.3)";
+                dragZone.style.background = "rgba(17, 24, 39, 0.2)";
+            }, false);
+        });
+
+        dragZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if(files.length > 0) {
+                uploadPDF(files[0]);
+            }
+        });
+
+        function handleFileSelect(input) {
+            if(input.files.length > 0) {
+                uploadPDF(input.files[0]);
+            }
+        }
+
+        // Show toast notification helper
+        function showToast(message, type = 'success') {
+            toastText.textContent = message;
+            toast.className = `toast ${type}`;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+        // AJAX PDF Upload function
+        function uploadPDF(file) {
+            if (!file.name.toLowerCase().endswith && !file.name.toLowerCase().endsWith('.pdf')) {
+                showToast('Please select a PDF file.', 'error');
+                return;
+            }
+
+            showToast(`Uploading ${file.name}...`);
+            const formData = new FormData();
+            formData.append('file', file);
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    
+                    // Remove "No PDFs uploaded yet" placeholder if exists
+                    const placeholder = document.getElementById('no-docs-text');
+                    if (placeholder) {
+                        placeholder.remove();
+                    }
+
+                    // Dynamically append new file to files list
+                    const li = document.createElement('li');
+                    li.className = 'doc-item';
+                    li.setAttribute('data-filename', data.filename);
+                    li.innerHTML = `
+                        <div class="doc-details">
+                            <div class="doc-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                                </svg>
+                            </div>
+                            <span class="doc-name" title="${data.filename}">${data.filename}</span>
+                        </div>
+                        <button class="delete-doc-btn" onclick="deleteDocument('${data.filename}')">
+                            <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                            </svg>
+                        </button>
+                    `;
+                    docsList.appendChild(li);
+                    indexBtn.disabled = false; // Enable index button now that we have files
+                } else {
+                    showToast(data.error, 'error');
+                }
+            })
+            .catch(err => {
+                showToast('Failed to upload file.', 'error');
+                console.error(err);
+            });
+        }
+
+        // AJAX File Deletion
+        function deleteDocument(filename) {
+            if(!confirm(`Are you sure you want to delete ${filename}?`)) return;
+
+            fetch('/delete-pdf', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filename: filename })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) {
+                    showToast(data.message, 'success');
+                    
+                    // Remove document item from DOM list
+                    const item = document.querySelector(`.doc-item[data-filename="${filename}"]`);
+                    if(item) {
+                        item.remove();
+                    }
+
+                    // Check if list is empty
+                    const remainingDocs = docsList.querySelectorAll('.doc-item');
+                    if (remainingDocs.length === 0) {
+                        docsList.innerHTML = `
+                            <div id="no-docs-text" style="font-size: 0.8rem; color: var(--text-muted); text-align: center; margin-top: 20px;">
+                                No PDFs uploaded yet.
+                            </div>
+                        `;
+                        indexBtn.disabled = true; // Disable index button if no documents remain
+                    }
+                } else {
+                    showToast(data.error, 'error');
+                }
+            })
+            .catch(err => {
+                showToast('Failed to delete document.', 'error');
+                console.error(err);
+            });
+        }
+
+        // AJAX Re-index documents
+        function reindexAllDocuments() {
+            loaderOverlay.classList.add('active');
+
+            fetch('/ingest', {
+                method: 'POST'
+            })
+            .then(res => res.json())
+            .then(data => {
+                loaderOverlay.classList.remove('active');
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    
+                    // Update index status UI
+                    statusBadge.className = 'status-badge loaded';
+                    statusBadgeText.textContent = 'Indexed & Ready';
+                    chatHeaderStatus.textContent = 'Ready to answer questions based on your PDFs';
+
+                    // Update Chat input/buttons activation states
+                    chatInput.disabled = false;
+                    sendBtn.disabled = false;
+
+                    // Remove onboarding placeholder if present
+                    const onboarding = document.getElementById('onboarding-card');
+                    if(onboarding) {
+                        onboarding.remove();
+                        // Add normal start message card
+                        chatMessages.innerHTML = `
+                            <div id="welcome-chat-card" class="welcome-card">
+                                <div class="welcome-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                    </svg>
+                                </div>
+                                <h3 class="welcome-title">Ask me anything!</h3>
+                                <p class="welcome-text">
+                                    The PDF knowledge base is loaded. Type your question below, and I will find the answer and cite the source pages.
+                                </p>
+                            </div>
+                        `;
+                    }
+                } else {
+                    showToast(data.error, 'error');
+                }
+            })
+            .catch(err => {
+                loaderOverlay.classList.remove('active');
+                showToast('Indexing failed.', 'error');
+                console.error(err);
+            });
+        }
+
+        // Toggle collapsible source references
+        function toggleSources(headerElement) {
+            headerElement.classList.toggle('collapsed');
+            const listElement = headerElement.nextElementSibling;
+            listElement.classList.toggle('collapsed');
+        }
+
+        // AJAX Chat Submission
+        function handleChatSubmit(event) {
+            event.preventDefault();
+            const messageText = chatInput.value.trim();
+            if(!messageText) return;
+
+            // Remove start card if it exists
+            const startCard = document.getElementById('welcome-chat-card');
+            if(startCard) {
+                startCard.remove();
+            }
+
+            // Append user bubble to messages log
+            appendMessageBubble(messageText, 'user');
+            chatInput.value = '';
+
+            // Append typing indicator bubble
+            const typingBubbleId = appendTypingIndicator();
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Send question to backend
+            fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: messageText })
+            })
+            .then(res => res.json())
+            .then(data => {
+                // Remove typing indicator
+                const typingBubble = document.getElementById(typingBubbleId);
+                if(typingBubble) typingBubble.remove();
+
+                if (data.error) {
+                    appendMessageBubble(`Error: ${data.error}`, 'assistant');
+                } else {
+                    // Append assistant response bubble
+                    appendMessageBubble(data.answer, 'assistant', data.sources);
+                }
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            })
+            .catch(err => {
+                const typingBubble = document.getElementById(typingBubbleId);
+                if(typingBubble) typingBubble.remove();
+
+                appendMessageBubble("Error: Failed to fetch response from server.", 'assistant');
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                console.error(err);
+            });
+        }
+
+        // Appending text bubbles to chat log helper
+        function appendMessageBubble(text, sender, sources = []) {
+            const row = document.createElement('div');
+            row.className = `message-row ${sender}`;
+            
+            // Format answer with newlines preserved
+            const formattedText = text.replace(/\n/g, '<br>');
+            
+            row.innerHTML = `
+                <div class="message-bubble">
+                    ${formattedText}
+                </div>
+            `;
+            chatMessages.appendChild(row);
+
+            // If sources were retrieved, append citation cards
+            if(sender === 'assistant' && sources && sources.length > 0) {
+                const sourceContainer = document.createElement('div');
+                sourceContainer.className = 'sources-container';
+                
+                let sourceItemsHtml = '';
+                sources.forEach((src, idx) => {
+                    sourceItemsHtml += `
+                        <div class="source-card">
+                            <div class="source-meta">
+                                <span>📄 ${src.source}</span>
+                                <span>Page ${src.page}</span>
+                            </div>
+                            <div class="source-snippet">
+                                "${escapeHtml(src.content)}"
+                            </div>
+                        </div>
+                    `;
+                });
+
+                sourceContainer.innerHTML = `
+                    <div class="sources-header collapsed" onclick="toggleSources(this)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                        </svg>
+                        <span>View source references (${sources.length})</span>
+                    </div>
+                    <div class="sources-list collapsed">
+                        ${sourceItemsHtml}
+                    </div>
+                `;
+                chatMessages.appendChild(sourceContainer);
+            }
+        }
+
+        // Typing indicator bubble generator
+        function appendTypingIndicator() {
+            const id = 'typing-' + Date.now();
+            const row = document.createElement('div');
+            row.className = 'message-row assistant';
+            row.id = id;
+            row.innerHTML = `
+                <div class="typing-bubble">
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                </div>
+            `;
+            chatMessages.appendChild(row);
+            return id;
+        }
+
+        // Helper to escape HTML tags in text snippets
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+    </script>
+</body>
+</html>
